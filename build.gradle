@@ -1,0 +1,168 @@
+// =============================================================================
+//  SDGT - Sistema Distribuido de Gestion de Tareas (gRPC + Registry)
+//  build.gradle: basado en el del codigo base (gRPC_smallFix), mismas versiones
+//  de gRPC/protobuf. Cambios respecto al base:
+//    - tarea  runRegistry          (alias de runRegistryServer, como pide el enunciado)
+//    - opcion -Pauto=1             (modo automatico del cliente)
+//    - opcion -PdataFile=...       (fichero de datos compartido por las replicas)
+//    - arreglado el typo "messase" (ahora -Pmessage si funciona)
+//    - 'compile' -> 'implementation' y 'main' -> 'mainClass' (valen en Gradle 6.4+)
+// =============================================================================
+plugins {
+  id 'java'
+  id "com.google.protobuf" version "0.8.13" apply true
+}
+
+description = "SDGT - Sistema Distribuido de Gestion de Tareas (gRPC + Registry)"
+
+repositories {
+    mavenCentral()
+}
+
+sourceCompatibility = 11
+targetCompatibility = 11
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+// json, protobuf y gRPC
+dependencies {
+    implementation files('lib/Registry.jar')   // Registry dado por el profesor (no se modifica)
+    implementation group: 'org.json', name: 'json', version: '20200518'
+    implementation 'io.grpc:grpc-netty-shaded:1.33.1'
+    implementation 'io.grpc:grpc-protobuf:1.33.1'
+    implementation 'io.grpc:grpc-stub:1.33.1'
+    compileOnly 'org.apache.tomcat:annotations-api:6.0.53' // necessary for Java 9+
+    implementation group: 'com.google.protobuf', name: 'protobuf-java', version: '3.13.0'
+}
+
+protobuf {
+    protoc {
+        artifact = 'com.google.protobuf:protoc:3.13.0'
+    }
+    plugins {
+      grpc {
+        artifact = 'io.grpc:protoc-gen-grpc-java:1.33.1'
+      }
+    }
+    generateProtoTasks {
+      all()*.plugins {
+        grpc {}
+      }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs 'build/generated/source/proto/main/grpc'
+            srcDirs 'build/generated/source/proto/main/java'
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Parametros. Valor por defecto; se cambian con  -Pnombre=valor  (ver README.md)
+// -----------------------------------------------------------------------------
+def param = { String name, Object defaultValue ->
+    project.hasProperty(name) ? project.getProperty(name).toString() : defaultValue.toString()
+}
+
+// Registry
+def registryHost  = param("registryHost", "localhost")  // para el Registry de clase: "ser321test.duckdns.org"
+def protobufPort  = param("protobufPort", 9000)         // el Registry abre 3 puertos; solo usamos el de gRPC
+def jsonPort      = param("jsonPort", 9001)
+def grpcPort      = param("grpcPort", 9002)             // <- puerto gRPC del Registry (el unico que usamos)
+
+// Nodo (servidor)
+def serviceHost   = param("serviceHost", "localhost")   // host con el que el nodo se registra / al que se conecta el cliente
+def servicePort   = param("servicePort", 8000)
+def nodeName      = param("nodeName", "test")
+def dataFile      = param("dataFile", "data/sdgt-store.json") // datos compartidos entre replicas de la misma maquina
+
+// Cliente
+def message       = param("message", "Hello you")       // mensaje por defecto del servicio Echo
+def auto          = param("auto", 0)                    // -Pauto=1 -> modo automatico
+
+// true = usar Registry (nodo se registra / cliente pregunta al Registry); false = modo local sin Registry
+def regOn         = param("regOn", true)
+
+// -----------------------------------------------------------------------------
+// Tareas
+// -----------------------------------------------------------------------------
+
+// Registry (dado por el profesor): gradle runRegistry
+task runRegistry(type: JavaExec) {
+  group "sdgt"
+  description = "Arranca el Registry (usa solo el puerto gRPC, por defecto 9002)"
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass.set('registry.Server')
+  args protobufPort
+  args jsonPort
+  args grpcPort
+}
+
+// nombre original del codigo base (se mantiene por compatibilidad)
+task runRegistryServer(type: JavaExec) {
+  group "registry"
+  description = "Igual que runRegistry (nombre del codigo base)"
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass.set('registry.Server')
+  args protobufPort
+  args jsonPort
+  args grpcPort
+}
+
+// Nodo (servidor) con los servicios Echo, Joke, Timer, RockPaperScissors, Tasks y la respuesta al Registry
+task runNode(type: JavaExec) {
+  group "sdgt"
+  description = "Arranca un nodo (servidor gRPC). -PregOn=true lo registra en el Registry"
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass.set('example.grpcclient.Node')
+  args registryHost
+  args grpcPort
+  args serviceHost
+  args servicePort
+  args nodeName
+  args regOn
+  args dataFile
+}
+
+// Cliente interactivo (o automatico con -Pauto=1)
+task runClient(type: JavaExec) {
+  group "sdgt"
+  description = "Arranca el cliente. -PregOn=true usa el Registry (Round-Robin + tolerancia a fallos); -Pauto=1 = modo automatico"
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass.set('example.grpcclient.EchoClient')
+  standardInput = System.in
+  args serviceHost
+  args servicePort
+  args registryHost
+  args grpcPort
+  args message
+  args regOn
+  args auto
+}
+
+// --- tareas del codigo base (no se usan en el proyecto, se dejan por si acaso) ---
+task runDiscovery(type: JavaExec) {
+  group "registry"
+  classpath = sourceSets.main.runtimeClasspath
+  description = "Run ProtoBuf Discovery"
+  mainClass.set('test.DiscoveryServers')
+}
+
+task testJsonRegistration(type: JavaExec) {
+  group "registry"
+  classpath = sourceSets.main.runtimeClasspath
+  description = "Run JSON Discovery"
+  mainClass.set('test.TestJson')
+}
+
+task testProtobufRegistration(type: JavaExec) {
+  group "registry"
+  classpath = sourceSets.main.runtimeClasspath
+  description = "Run Protobuf Discovery"
+  mainClass.set('test.TestProtobuf')
+}

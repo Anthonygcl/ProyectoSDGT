@@ -1,0 +1,85 @@
+// ============================================================================
+//  SERVICIO PROPIO (Tarea 2): Tasks  --  gestor de tareas del SDGT
+// ============================================================================
+// Servicio original para el Sistema Distribuido de Gestion de Tareas.
+// Cada usuario (campo "owner") puede crear tareas con prioridad, listarlas
+// (con filtro), marcarlas como hechas y borrarlas.
+//
+// Cumple los criterios pedidos en la Tarea 2:
+//   [x] 4 requests distintas: add, list, complete, remove
+//   [x] TODAS las requests tienen al menos 1 input (owner + otros datos)
+//   [x] Cada response devuelve datos distintos (Task, lista de Task + contadores)
+//   [x] Hay un campo "repeated" (ListTasksRes.tasks)
+// Ademas, cada respuesta incluye "servedBy": el nombre del nodo que la atendio.
+// Asi, con varias replicas, se puede VER el balanceo Round-Robin y la
+// tolerancia a fallos (en que nodo cayo realmente cada peticion).
+//
+// Errores (id inexistente, titulo vacio...): isSuccess=false y texto en "error".
+
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "service";
+option java_outer_classname = "TasksProto";
+
+package services;
+
+service Tasks {
+  rpc add (AddTaskReq) returns (TaskRes) {}            // crea una tarea nueva
+  rpc list (ListTasksReq) returns (ListTasksRes) {}    // lista tareas (con filtro)
+  rpc complete (TaskIdReq) returns (TaskRes) {}        // marca una tarea como hecha
+  rpc remove (TaskIdReq) returns (TaskRes) {}          // borra una tarea
+}
+
+enum Priority {
+  LOW = 0;
+  MEDIUM = 1;
+  HIGH = 2;
+}
+
+enum TaskFilter {
+  ALL = 0;
+  PENDING = 1;
+  DONE = 2;
+}
+
+message Task {
+  int32 id = 1;
+  string owner = 2;
+  string title = 3;
+  Priority priority = 4;
+  bool done = 5;
+  int64 createdAt = 6;   // milisegundos desde 1970 (epoch)
+}
+
+message AddTaskReq {
+  string owner = 1;      // propietario de la tarea (obligatorio)
+  string title = 2;      // titulo (obligatorio, no vacio)
+  Priority priority = 3;
+}
+
+message ListTasksReq {
+  string owner = 1;      // de quien listar las tareas (obligatorio)
+  TaskFilter filter = 2; // ALL, PENDING o DONE
+}
+
+message TaskIdReq {
+  string owner = 1;      // propietario (solo puede tocar sus propias tareas)
+  int32 id = 2;          // id de la tarea
+}
+
+message TaskRes {
+  bool isSuccess = 1;
+  Task task = 2;
+  string error = 3;      // si isSuccess = false, que fallo
+  string servedBy = 4;   // nombre del nodo que atendio la peticion
+}
+
+message ListTasksRes {
+  bool isSuccess = 1;
+  repeated Task tasks = 2;
+  int32 pending = 3;     // cuantas tareas pendientes tiene el owner (en total)
+  int32 done = 4;        // cuantas tareas hechas tiene el owner (en total)
+  string error = 5;
+  string servedBy = 6;
+}

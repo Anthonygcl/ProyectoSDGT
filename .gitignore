@@ -1,0 +1,14 @@
+# generado por Gradle / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.vscode/
+# datos de ejecucion (los crea el nodo solo)
+data/
+*.log
+# basura de macOS / Windows
+.DS_Store
+__MACOSX/
+Thumbs.db

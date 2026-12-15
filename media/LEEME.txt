@@ -1,0 +1,2 @@
+Aqui va el screencast (video) de la demo, si se entrega como archivo.
+Si el video esta en YouTube / Drive, el enlace esta en el README.md (seccion "Screencast").
