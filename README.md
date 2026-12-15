@@ -2,8 +2,8 @@
 
 **Autor:** Anthony Gonzalo Criollo Lasso – Universidad Internacional del Ecuador (UIDE)
 **Materia:** Principios de Sistemas de Software Distribuido – Evaluación final
-**Repositorio:** `PEGA_AQUI_EL_LINK_DE_TU_REPOSITORIO_PUBLICO`
-**Screencast (video de la demo):** `PEGA_AQUI_EL_LINK_DEL_VIDEO` (o el archivo en la carpeta `media/`)
+**Repositorio:** https://github.com/Anthonygcl/ProyectoSDGT
+**Screencast (video de la demo):** https://youtu.be/vvrS2kPQoxU
 
 Sistema distribuido hecho con **gRPC**: varios **nodos servidor** (réplicas) que se registran solos en un
 **Registry**, y un **cliente** que pregunta al Registry qué nodos hay, **reparte las peticiones con
@@ -313,7 +313,7 @@ El video muestra, con el Registry activo: (1) Registry y 3 nodos arrancando y re
 listado de servicios, (3) peticiones repartidas con Round-Robin, (4) elegir un nodo concreto, (5) matar un nodo y ver
 el **reintento automático**, (6) el modo `-Pauto=1`, y (7) el modo local sin Registry (`-PregOn=false`).
 
-Enlace: `PEGA_AQUI_EL_LINK_DEL_VIDEO`
+Enlace: (https://youtu.be/vvrS2kPQoxU)
 
 ---------------------------------------------------------------------------------------------------
 
